@@ -1,98 +1,105 @@
-# Lovelace CardWallet Card
+# CardWallet — Lovelace card
 
-A custom Lovelace card for Home Assistant to display your wallet cards visually (e.g., loyalty cards, membership cards) in QR code or barcode format.
+Shows the cards from the [CardWallet integration](https://github.com/rozgonyiadam/hass-cardwallet)
+as a scannable barcode or QR code, and adds new ones — typed in or read with the
+device camera.
 
-### 🔗 Backend Integration
-You must have the [CardWallet backend integration](https://github.com/rozgonyiadam/hass-cardwallet) installed for this card to function properly.
-
----
-
-## ✨ Features
-
-- ✅ View and manage your own cards in a single dashboard card
-- 👥 See cards added by other users
-- 🔄 Switch between QR code and barcode views
-- 📝 Edit or delete your cards
-- ➕ Add new cards directly from the UI
-- 📱 Responsive design
-- 🔐 Per-user data isolation
+Requires **CardWallet integration 2.0 or newer**: the card talks to it over the
+WebSocket API, not the REST endpoints.
 
 ---
+
+## ✨ What it does
+
+- Wallet-style tiles, one per card, in the dashboard
+- Full-screen code view with the number spelled out underneath
+- Switch any card between barcode and QR
+- Keeps the screen awake while a card is open, so it does not dim at the till
+- Add, edit and delete, with a live preview while you type
+- Scan a card with the camera where the browser supports it
+- Shared cards from other household members in their own tab
+- German and English, following the Home Assistant user's language
+- Live updates: adding a card on one phone refreshes the others
 
 ## 📦 Installation
 
-### HACS (Recommended)
-
-Add this repository to HACS as a custom frontend:
+### HACS
 
 - HACS → Frontend → "+" → "Custom repositories"
-- Add this repository URL: `https://github.com/rozgonyiadam/lovelace-cardwallet`
-- Type: Dashboard
-- Install and reload Home Assistant.
+- URL: `https://github.com/rozgonyiadam/lovelace-cardwallet`, type: Dashboard
+- Install, then reload the browser.
 
-### Manual Installation
+### Manual
 
-#### 1. Copy frontend files (JS, libs)
-
-Copy the `cardwallet-card.js` file into your Home Assistant `www/cardwallet/` directory.
-
-Home Assistant serves `www/` as `/local/`, so `www/cardwallet/qrcode.min.js` becomes available at `/local/cardwallet/qrcode.min.js`.
-
-📚 [More info on serving local files in HA](https://developers.home-assistant.io/docs/frontend/custom-ui/registering-resources)
-
-No restart is needed for `www/cardwallet/`, but you may need to clear your browser cache if changes don't appear.
-
-
-#### 2. Register frontend in Lovelace
-
-To use the custom card, register the JS file in Lovelace:
-
-#### Option A – via UI (recommended)
-- Go to **Settings → Dashboards → Resources**
-- Click **"Add Resource"**
-- URL: `/local/cardwallet/cardwallet-card.js`  
-- Type: `JavaScript Module`
-
-#### Option B – via `configuration.yaml`
-```yaml
-lovelace:
-  resources:
-    - url: /local/cardwallet/cardwallet-card.js
-      type: module
-```
+Copy `dist/cardwallet-card.js` to `config/www/cardwallet/` and register it under
+**Settings → Dashboards → Resources** as `/local/cardwallet/cardwallet-card.js`,
+type *JavaScript Module*.
 
 ## ⚙️ Usage
-Manually add a Manual card with the following config:
+
+Add the card from the dashboard's card picker, or by hand:
 
 ```yaml
-type: 'custom:cardwallet-card'
+type: custom:cardwallet-card
+title: Wallet          # optional, defaults to the translated name
+columns: 2             # optional, fixed column count instead of auto-fill
+show_shared: true      # optional, hide the tab for other people's cards
+default_view: barcode  # or qr
 ```
 
-The card will automatically fetch and display your cards from the CardWallet backend integration.
+## 🏷️ Formats
 
-## 📸 Screenshots
+Drawn natively, with no third-party libraries:
 
-### My Cards
-Displays a list of cards added by the current user.
+| | |
+| --- | --- |
+| 1D | CODE128 (auto A/B/C), EAN-13, EAN-8, UPC-A, CODE39, ITF, ITF-14 |
+| 2D | QR, byte mode, error correction M, versions 1–6 (up to 106 characters) |
 
-![My Cards](/assets/mycards.png)
+CODE128 switches into subset C for digit runs, which halves the width of a
+typical loyalty number — the difference between a code a till scanner reads off
+a phone and one it refuses. Check digits for EAN-13, EAN-8, UPC-A and ITF-14 are
+verified before a card is stored.
 
----
+Formats the integration accepts but this card cannot draw (DATA MATRIX, PDF417,
+AZTEC, MSI, CODABAR, PHARMACODE) show the number in plain text instead.
 
-### Others' Cards
-Shows cards shared by other users, with their names.
+## 📷 Scanning
 
-![Others' Cards](/assets/otherscards.png)
+The scan button needs two things:
 
----
+1. **An HTTPS connection to Home Assistant.** Browsers refuse camera access
+   otherwise — in the companion app as well. `http://…:8123` will not work.
+2. **A browser barcode detector.** Chrome and the Android companion app have
+   one. Safari and the iOS companion app do not; there the button opens the
+   camera but cannot read a code, so type the number in.
 
-### Pop-up Barcode / QR
-Clicking a card opens a larger view of the code with actions.
+The card never uploads camera frames anywhere. Detection happens on the device
+and only the decoded string is sent to Home Assistant.
 
-![Popup Barcode](/assets/barcode.png)
+## 🔨 Building
 
+No `npm install` required — the bundler is a plain Node script:
+
+```bash
+node tools/build.mjs      # writes dist/cardwallet-card.js
+```
+
+Edit the files in `src/`, never `dist/`.
+
+## 🧪 Tests
+
+```bash
+python3 tests/verify.py   # encoders, decoded back with libzbar
+python3 tests/render.py   # loads the built card in Chromium, screenshots it,
+                          # and reads the barcode out of the screenshot
+```
+
+`tests/render.py` needs Playwright and OpenCV; `tests/verify.py` needs libzbar
+and NumPy. Both are optional for using the card.
 
 ## 🙏 Credits
 
-- [node-qrcode](https://github.com/soldair/node-qrcode) — Used for QR code generation
-- [JsBarcode](https://github.com/lindell/JsBarcode) — Used for barcode rendering
+Version 1 used [JsBarcode](https://github.com/lindell/JsBarcode) and
+[node-qrcode](https://github.com/soldair/node-qrcode). Version 2 encodes both
+itself, so the card ships as a single file with no runtime dependencies.

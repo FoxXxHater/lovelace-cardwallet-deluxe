@@ -1,4 +1,7 @@
 node_modules/
+screenshots/
+__pycache__/
+_to_delete/
 
 *.log
 

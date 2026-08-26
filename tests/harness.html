@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      body {
+        margin: 0;
+        padding: 20px;
+        background: var(--primary-background-color, #f2f4f6);
+        font-family: Roboto, system-ui, sans-serif;
+        color: var(--primary-text-color, #131a21);
+      }
+      #stage { max-width: 420px; margin: 0 auto; }
+      ha-card {
+        display: block;
+        background: var(--card-background-color, #fff);
+        border-radius: 14px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      }
+      ha-icon { display: inline-flex; align-items: center; justify-content: center; }
+      body.dark {
+        --primary-background-color: #111417;
+        --card-background-color: #1b2126;
+        --secondary-background-color: #232b31;
+        --primary-text-color: #e5eaef;
+        --secondary-text-color: #9aa7b2;
+        --divider-color: rgba(160, 175, 190, 0.28);
+        --primary-color: #56b6e6;
+        --text-primary-color: #06222f;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage"></div>
+
+    <script>
+      // Stand-ins for the two Home Assistant elements the card uses.
+      const GLYPHS = {
+        plus: '+', close: '×', pencil: '✎', 'trash-can-outline': '␡',
+        account: '●', 'account-multiple': '●●', 'qrcode-scan': '▣',
+        'content-save': '⬇', 'barcode-scan': '‖', 'wallet-outline': '▭',
+        flashlight: '☀',
+      };
+      class HaIcon extends HTMLElement {
+        connectedCallback() {
+          const name = (this.getAttribute('icon') || '').replace('mdi:', '');
+          this.textContent = GLYPHS[name] || '▪';
+          this.style.font = 'inherit';
+        }
+      }
+      customElements.define('ha-icon', HaIcon);
+      customElements.define('ha-card', class extends HTMLElement {});
+
+      window.__errors = [];
+      window.addEventListener('error', (e) => window.__errors.push(String(e.message)));
+      window.addEventListener('unhandledrejection', (e) => window.__errors.push(String(e.reason)));
+
+      window.__cards = [
+        { card_id: 'a1', user_id: 'me', name: 'DM Payback', code: '4006381333931', format: 'EAN13', color: '#9c4e1b', shared: false, owner: 'John' },
+        { card_id: 'a2', user_id: 'me', name: 'Rossmann', code: '9901234567890123', format: 'CODE128', color: null, shared: true, owner: 'John' },
+        { card_id: 'a3', user_id: 'me', name: 'Bibliothek Leipzig', code: '96385074', format: 'EAN8', color: '#1b6b4f', shared: false, owner: 'John' },
+        { card_id: 'a4', user_id: 'me', name: 'Fitnessstudio', code: 'FOXCO-42', format: 'CODE39', color: null, shared: false, owner: 'John' },
+        { card_id: 'b1', user_id: 'other', name: 'IKEA Family', code: '036000291452', format: 'UPC', color: '#3b3a6b', shared: true, owner: 'Anna' },
+      ];
+
+      window.__hass = {
+        user: { id: 'me', name: 'John' },
+        locale: { language: 'de' },
+        connection: {
+          subscribeMessage: async () => () => {},
+        },
+        callWS: async (msg) => {
+          if (msg.type === 'cardwallet/list') return { cards: window.__cards };
+          if (msg.type === 'cardwallet/delete') return { card_id: msg.card_id };
+          return {};
+        },
+      };
+    </script>
+    <script type="module">
+      import '../dist/cardwallet-card.js';
+      const card = document.createElement('cardwallet-card');
+      card.setConfig({ type: 'custom:cardwallet-card' });
+      document.getElementById('stage').appendChild(card);
+      card.hass = window.__hass;
+      window.__card = card;
+    </script>
+  </body>
+</html>
