@@ -10,7 +10,7 @@ No third-party libraries: barcodes and QR codes are drawn by the card itself.
 ## Install
 
 HACS → Frontend → ⋮ → Custom repositories →
-`https://github.com/<user>/lovelace-cardwallet-deluxe`, type **Dashboard**.
+`https://github.com/FoxXxHater/lovelace-cardwallet-deluxe`, type **Dashboard**.
 Install, then reload the browser.
 
 Manual: copy `dist/cardwallet-card.js` to `config/www/cardwallet/` and add
@@ -71,7 +71,7 @@ Ohne Fremdbibliotheken: Barcodes und QR-Codes zeichnet die Karte selbst.
 ## Installation
 
 HACS → Frontend → ⋮ → Benutzerdefinierte Repositories →
-`https://github.com/<user>/lovelace-cardwallet-deluxe`, Typ **Dashboard**.
+`https://github.com/FoxXxHater/lovelace-cardwallet-deluxe`, Typ **Dashboard**.
 Installieren, dann den Browser neu laden.
 
 Manuell: `dist/cardwallet-card.js` nach `config/www/cardwallet/` kopieren und
