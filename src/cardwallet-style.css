@@ -15,6 +15,12 @@
   box-sizing: border-box;
 }
 
+/* .field sets display:flex, which would otherwise beat the browser's own
+   [hidden] rule and leave hidden fields on screen. */
+[hidden] {
+  display: none !important;
+}
+
 .wrap {
   padding: 16px;
   display: flex;
@@ -413,6 +419,38 @@ button.action:disabled {
 .field .with-button {
   display: flex;
   gap: 8px;
+}
+
+.segment {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--cw-sunken);
+  border-radius: 12px;
+}
+
+.segment button {
+  flex: 1;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--cw-dim);
+  padding: 9px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  --mdc-icon-size: 18px;
+}
+
+.segment button[aria-pressed='true'] {
+  background: var(--cw-surface);
+  color: var(--cw-ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
 .swatches {

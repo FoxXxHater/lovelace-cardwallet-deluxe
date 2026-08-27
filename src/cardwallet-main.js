@@ -6,11 +6,18 @@
  * with the device camera where the browser offers a barcode detector.
  */
 
-import { encodeBarcode, groupCode, BarcodeError, DRAWABLE_FORMATS } from './lib/barcode.js';
+import {
+  encodeBarcode,
+  groupCode,
+  BarcodeError,
+  DRAWABLE_FORMATS,
+  formatFromScanner,
+  isMatrixFormat,
+} from './lib/barcode.js';
 import { encodeQr, QrError } from './lib/qr.js';
 import styles from './cardwallet-style.css';
 
-const CARD_VERSION = '2.0.0';
+const CARD_VERSION = '2.1.0';
 
 /* eslint-disable no-console */
 console.info(
@@ -55,6 +62,11 @@ const STRINGS = {
     loadFailed: 'Could not load cards',
     by: 'by',
     autoColour: 'Automatic colour',
+    kind: 'Type',
+    kindBarcode: 'Barcode',
+    kindQr: 'QR code',
+    scannedAs: 'Read as %s.',
+    scannedUnknown: 'Read, but the type is unknown — please pick it yourself.',
   },
   de: {
     title: 'Kartenmappe',
@@ -87,6 +99,11 @@ const STRINGS = {
     loadFailed: 'Karten konnten nicht geladen werden',
     by: 'von',
     autoColour: 'Farbe automatisch',
+    kind: 'Typ',
+    kindBarcode: 'Barcode',
+    kindQr: 'QR-Code',
+    scannedAs: 'Als %s erkannt.',
+    scannedUnknown: 'Gelesen, aber der Typ ist unklar — bitte selbst wählen.',
   },
 };
 
@@ -409,7 +426,10 @@ class CardWalletCard extends HTMLElement {
         return `<div class="plate qr">${qrSvg(qr.matrix)}
           <div class="digits">${escapeHtml(groupCode(card.code, 'QR'))}</div></div>`;
       }
-      const encoded = encodeBarcode(card.code, card.format || 'CODE128');
+      // Showing a QR card as a barcode is an explicit request from the detail
+      // view; CODE128 takes anything, so it is the fallback for that case.
+      const format = isMatrixFormat(card.format) ? 'CODE128' : card.format || 'CODE128';
+      const encoded = encodeBarcode(card.code, format);
       return `<div class="plate">${barcodeSvg(encoded.modules)}
         <div class="digits">${escapeHtml(groupCode(card.code, encoded.format))}</div></div>`;
     } catch (err) {
@@ -428,7 +448,13 @@ class CardWalletCard extends HTMLElement {
 
     const t = this._t;
     const mine = card.user_id === this._hass?.user?.id;
-    const mode = this._viewMode[cardId] || (this._config.default_view === 'qr' ? 'qr' : 'barcode');
+    // What the card was saved as wins; default_view only decides for cards that
+    // are not QR to begin with.
+    const stored = isMatrixFormat(card.format) ? 'qr' : null;
+    const mode =
+      this._viewMode[cardId] ||
+      stored ||
+      (this._config.default_view === 'qr' ? 'qr' : 'barcode');
 
     const overlay = this._overlay(
       `
@@ -481,8 +507,13 @@ class CardWalletCard extends HTMLElement {
     const editing = Boolean(card);
     const current = card || { name: '', code: '', format: 'CODE128', color: null, shared: false };
 
-    const formats = DRAWABLE_FORMATS.filter((f) => f !== 'QR')
-      .map((f) => `<option value="${f}" ${f === (current.format || 'CODE128') ? 'selected' : ''}>${f}</option>`)
+    // The card is either a barcode or a QR code; the format list only applies to
+    // the barcode side, so it is hidden when QR is chosen.
+    const startsAsQr = isMatrixFormat(current.format);
+    const barcodeFormat = startsAsQr ? 'CODE128' : current.format || 'CODE128';
+
+    const formats = DRAWABLE_FORMATS.filter((f) => !isMatrixFormat(f))
+      .map((f) => `<option value="${f}" ${f === barcodeFormat ? 'selected' : ''}>${f}</option>`)
       .join('');
 
     const swatches = [
@@ -504,17 +535,28 @@ class CardWalletCard extends HTMLElement {
         <input id="f-name" type="text" value="${escapeHtml(current.name)}" maxlength="80" />
       </div>
       <div class="field">
+        <label>${t.kind}</label>
+        <div class="segment" role="group" aria-label="${t.kind}">
+          <button type="button" data-kind="barcode" aria-pressed="${!startsAsQr}">
+            ${icon('barcode')}${t.kindBarcode}</button>
+          <button type="button" data-kind="qr" aria-pressed="${startsAsQr}">
+            ${icon('qrcode')}${t.kindQr}</button>
+        </div>
+      </div>
+      <div class="field">
         <label for="f-code">${t.code}</label>
         <div class="with-button">
-          <input id="f-code" type="text" inputmode="numeric" value="${escapeHtml(current.code)}" />
+          <input id="f-code" type="text" inputmode="${startsAsQr ? 'text' : 'numeric'}"
+                 value="${escapeHtml(current.code)}" />
           <button class="action" id="f-scan" style="flex:0 0 auto;min-width:auto">
             ${icon('barcode-scan')}${t.scan}</button>
         </div>
       </div>
-      <div class="field">
+      <div class="field" id="f-format-field" ${startsAsQr ? 'hidden' : ''}>
         <label for="f-format">${t.format}</label>
         <select id="f-format">${formats}</select>
       </div>
+      <div class="hint" id="f-scan-note" hidden></div>
       <div class="field">
         <label>${t.colour}</label>
         <div class="swatches">${swatches}</div>
@@ -537,7 +579,12 @@ class CardWalletCard extends HTMLElement {
     const sharedInput = overlay.querySelector('#f-shared');
     const preview = overlay.querySelector('#f-preview');
     const errorBar = overlay.querySelector('#f-error');
+    const formatField = overlay.querySelector('#f-format-field');
+    const scanNote = overlay.querySelector('#f-scan-note');
     let colour = current.color || null;
+    let kind = startsAsQr ? 'qr' : 'barcode';
+
+    const chosenFormat = () => (kind === 'qr' ? 'QR' : formatSelect.value);
 
     const renderPreview = () => {
       const value = codeInput.value.trim();
@@ -545,11 +592,23 @@ class CardWalletCard extends HTMLElement {
         preview.innerHTML = '';
         return;
       }
-      preview.innerHTML = this._codeMarkup(
-        { code: value, format: formatSelect.value },
-        'barcode'
-      );
+      preview.innerHTML = this._codeMarkup({ code: value, format: chosenFormat() }, kind);
     };
+
+    const setKind = (next) => {
+      kind = next;
+      overlay.querySelectorAll('[data-kind]').forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
+      });
+      formatField.hidden = kind === 'qr';
+      // A QR usually holds text or a URL, a barcode almost always digits.
+      codeInput.setAttribute('inputmode', kind === 'qr' ? 'text' : 'numeric');
+      renderPreview();
+    };
+
+    overlay.querySelectorAll('[data-kind]').forEach((button) => {
+      button.addEventListener('click', () => setKind(button.dataset.kind));
+    });
 
     codeInput.addEventListener('input', renderPreview);
     formatSelect.addEventListener('change', renderPreview);
@@ -569,13 +628,25 @@ class CardWalletCard extends HTMLElement {
     overlay.querySelector('#f-scan').addEventListener('click', () => {
       this._openScanner((value, detectedFormat) => {
         codeInput.value = value;
-        if (detectedFormat) {
-          const normalised = detectedFormat.toUpperCase().replace(/_/g, '');
-          const match = Array.from(formatSelect.options).find(
-            (option) => option.value === normalised || option.value === normalised.replace('CODE', 'CODE')
-          );
-          if (match) formatSelect.value = match.value;
+
+        // The scanner knows what it just read, so the type is decided here
+        // rather than left to the user.
+        const format = formatFromScanner(detectedFormat);
+        scanNote.hidden = false;
+
+        if (!format) {
+          scanNote.textContent = t.scannedUnknown;
+        } else if (isMatrixFormat(format)) {
+          scanNote.textContent = t.scannedAs.replace('%s', t.kindQr);
+          setKind('qr');
+          return;
+        } else {
+          scanNote.textContent = t.scannedAs.replace('%s', format);
+          formatSelect.value = format;
+          setKind('barcode');
+          return;
         }
+
         renderPreview();
       });
     });
@@ -592,7 +663,7 @@ class CardWalletCard extends HTMLElement {
       const payload = {
         name: nameInput.value.trim(),
         code: codeInput.value.trim(),
-        format: formatSelect.value,
+        format: chosenFormat(),
         color: colour,
         shared: sharedInput.checked,
       };

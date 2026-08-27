@@ -13,7 +13,9 @@ WebSocket API, not the REST endpoints.
 
 - Wallet-style tiles, one per card, in the dashboard
 - Full-screen code view with the number spelled out underneath
-- Switch any card between barcode and QR
+- Barcode or QR is chosen when the card is created — and set automatically by
+  the scanner, which already knows what it read
+- Any card can still be switched between the two while it is open
 - Keeps the screen awake while a card is open, so it does not dim at the till
 - Add, edit and delete, with a live preview while you type
 - Scan a card with the camera where the browser supports it
@@ -44,8 +46,10 @@ type: custom:cardwallet-card
 title: Wallet          # optional, defaults to the translated name
 columns: 2             # optional, fixed column count instead of auto-fill
 show_shared: true      # optional, hide the tab for other people's cards
-default_view: barcode  # or qr
+default_view: barcode  # or qr — only applies to cards that are not QR
 ```
+
+A card saved as QR always opens as a QR; `default_view` decides for the rest.
 
 ## 🏷️ Formats
 

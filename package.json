@@ -1,6 +1,6 @@
 {
   "name": "lovelace-cardwallet",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "CardWallet Lovelace card — wallet cards as scannable barcodes",
   "type": "module",
   "scripts": {

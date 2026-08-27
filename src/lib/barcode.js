@@ -9,6 +9,34 @@
 
 export class BarcodeError extends Error {}
 
+/**
+ * Names a browser barcode detector reports, mapped onto our format names.
+ *
+ * The detector is the best source for "is this a QR or a barcode" — it read the
+ * thing, after all. Everything it cannot be trusted on (or that we cannot draw)
+ * is left out on purpose, so the caller keeps whatever the user chose.
+ */
+const SCANNER_FORMATS = {
+  qr_code: 'QR',
+  ean_13: 'EAN13',
+  ean_8: 'EAN8',
+  upc_a: 'UPC',
+  code_128: 'CODE128',
+  code_39: 'CODE39',
+  itf: 'ITF',
+};
+
+/** Translate a detector's format name, or return null if we cannot use it. */
+export function formatFromScanner(name) {
+  if (typeof name !== 'string') return null;
+  return SCANNER_FORMATS[name.toLowerCase().replace(/-/g, '_')] || null;
+}
+
+/** True for the formats drawn as a square matrix rather than as bars. */
+export function isMatrixFormat(format) {
+  return String(format || '').toUpperCase() === 'QR';
+}
+
 /** Formats this module can draw. */
 export const DRAWABLE_FORMATS = [
   'CODE128',
@@ -364,6 +392,8 @@ export function encodeBarcode(value, format) {
 /** Group a code into readable chunks for the caption under the barcode. */
 export function groupCode(value, format) {
   const raw = String(value ?? '');
+  // A QR payload is text as often as it is a number — leave it exactly as it is.
+  if (isMatrixFormat(format)) return raw;
   if (format === 'EAN13' && raw.length === 13) {
     return `${raw[0]} ${raw.slice(1, 7)} ${raw.slice(7, 13)}`;
   }
