@@ -13,7 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(root, 'dist', 'cardwallet-card.js');
+const OUT = join(root, 'dist', 'cardwallet-deluxe-card.js');
 
 const read = (relative) => readFile(join(root, relative), 'utf8');
 
@@ -55,4 +55,4 @@ ${unimport(main).trim()}
 await mkdir(join(root, 'dist'), { recursive: true });
 await writeFile(OUT, bundle, 'utf8');
 
-console.log(`wrote dist/cardwallet-card.js (${(bundle.length / 1024).toFixed(1)} kB)`);
+console.log(`wrote dist/cardwallet-deluxe-card.js (${(bundle.length / 1024).toFixed(1)} kB)`);

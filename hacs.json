@@ -1,6 +1,6 @@
 {
-  "name": "Lovelace CardWallet Card Deluxe",
+  "name": "CardWallet Deluxe Card",
   "render_readme": true,
-  "filename": "cardwallet-card.js",
+  "filename": "cardwallet-deluxe-card.js",
   "content_in_root": false
 }

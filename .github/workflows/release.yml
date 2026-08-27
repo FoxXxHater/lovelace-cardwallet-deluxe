@@ -35,9 +35,9 @@ jobs:
           # behind this tag was built from different sources — worth knowing, but
           # not worth failing a release over: the freshly built file is the one
           # that gets attached.
-          if ! git diff --quiet -- dist/cardwallet-card.js; then
-            echo "::warning::dist/cardwallet-card.js in the tag differs from a fresh build"
-            git --no-pager diff --stat -- dist/cardwallet-card.js
+          if ! git diff --quiet -- dist/cardwallet-deluxe-card.js; then
+            echo "::warning::dist/cardwallet-deluxe-card.js in the tag differs from a fresh build"
+            git --no-pager diff --stat -- dist/cardwallet-deluxe-card.js
           fi
 
       - name: Classify the tag
@@ -79,4 +79,4 @@ jobs:
           if [[ "$PRERELEASE" == "true" ]]; then
             args+=(--prerelease)
           fi
-          gh release create "$TAG" "${args[@]}" dist/cardwallet-card.js
+          gh release create "$TAG" "${args[@]}" dist/cardwallet-deluxe-card.js

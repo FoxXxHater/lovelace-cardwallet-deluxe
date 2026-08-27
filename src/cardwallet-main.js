@@ -17,11 +17,11 @@ import {
 import { encodeQr, QrError } from './lib/qr.js';
 import styles from './cardwallet-style.css';
 
-const CARD_VERSION = '2.1.0';
+const CARD_VERSION = '3.0.0';
 
 /* eslint-disable no-console */
 console.info(
-  `%c CARDWALLET-CARD %c ${CARD_VERSION} `,
+  `%c CARDWALLET DELUXE %c ${CARD_VERSION} `,
   'background:#0a6e9e;color:#fff;border-radius:3px 0 0 3px;padding:2px 4px',
   'background:#131a21;color:#fff;border-radius:0 3px 3px 0;padding:2px 4px'
 );
@@ -225,7 +225,7 @@ class CardWalletCard extends HTMLElement {
   /* ---------------- Lovelace plumbing ---------------- */
 
   static getStubConfig() {
-    return { type: 'custom:cardwallet-card' };
+    return { type: 'custom:cardwallet-deluxe-card' };
   }
 
   setConfig(config) {
@@ -281,7 +281,7 @@ class CardWalletCard extends HTMLElement {
     try {
       this._unsubscribe = await this._hass.connection.subscribeMessage(
         () => this._load(),
-        { type: 'cardwallet/subscribe' }
+        { type: 'cardwallet_deluxe/subscribe' }
       );
     } catch (err) {
       // An older integration without the subscribe command: polling on every
@@ -292,7 +292,7 @@ class CardWalletCard extends HTMLElement {
 
   async _load() {
     try {
-      const result = await this._hass.callWS({ type: 'cardwallet/list' });
+      const result = await this._hass.callWS({ type: 'cardwallet_deluxe/list' });
       this._cards = result.cards || [];
       this._error = null;
     } catch (err) {
@@ -490,7 +490,7 @@ class CardWalletCard extends HTMLElement {
     overlay.querySelector('#delete')?.addEventListener('click', async () => {
       if (!window.confirm(t.confirmDelete)) return;
       try {
-        await this._hass.callWS({ type: 'cardwallet/delete', card_id: card.card_id });
+        await this._hass.callWS({ type: 'cardwallet_deluxe/delete', card_id: card.card_id });
         this._close(overlay, overlay._onClose);
         this._load();
       } catch (err) {
@@ -670,9 +670,9 @@ class CardWalletCard extends HTMLElement {
 
       try {
         if (editing) {
-          await this._hass.callWS({ type: 'cardwallet/update', card_id: card.card_id, ...payload });
+          await this._hass.callWS({ type: 'cardwallet_deluxe/update', card_id: card.card_id, ...payload });
         } else {
-          await this._hass.callWS({ type: 'cardwallet/add', ...payload });
+          await this._hass.callWS({ type: 'cardwallet_deluxe/add', ...payload });
         }
         close();
         this._load();
@@ -794,12 +794,12 @@ class CardWalletCard extends HTMLElement {
   }
 }
 
-customElements.define('cardwallet-card', CardWalletCard);
+customElements.define('cardwallet-deluxe-card', CardWalletCard);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
-  type: 'cardwallet-card',
-  name: 'CardWallet',
-  description: 'Loyalty and membership cards as a scannable barcode.',
+  type: 'cardwallet-deluxe-card',
+  name: 'CardWallet Deluxe',
+  description: 'Loyalty and membership cards as a scannable barcode or QR code.',
   preview: false,
 });

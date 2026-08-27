@@ -1,11 +1,11 @@
 {
-  "name": "lovelace-cardwallet",
-  "version": "2.1.0",
-  "description": "CardWallet Lovelace card — wallet cards as scannable barcodes",
+  "name": "lovelace-cardwallet-deluxe",
+  "version": "3.0.0",
+  "description": "CardWallet Deluxe Lovelace card — wallet cards as scannable barcodes",
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "build:min": "esbuild dist/cardwallet-card.js --minify --outfile=dist/cardwallet-card.min.js --format=esm",
+    "build:min": "esbuild dist/cardwallet-deluxe-card.js --minify --outfile=dist/cardwallet-deluxe-card.min.js --format=esm",
     "test": "node tests/dump.mjs > /dev/null && python3 tests/verify.py"
   },
   "devDependencies": {

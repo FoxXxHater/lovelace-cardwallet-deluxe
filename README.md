@@ -1,9 +1,10 @@
-# CardWallet Card Deluxe
+# CardWallet Deluxe Card
 
 Loyalty and membership cards in Home Assistant, shown as a scannable barcode or
 QR code. Companion frontend for the
-[CardWallet integration](https://github.com/<user>/hass-cardwallet-deluxe)
-(version 2.0 or newer — the card talks to it over the WebSocket API).
+[CardWallet Deluxe integration](https://github.com/FoxXxHater/hass-cardwallet-deluxe)
+(3.0 or newer — the card talks to it over its `cardwallet_deluxe/…` WebSocket
+commands).
 
 No third-party libraries: barcodes and QR codes are drawn by the card itself.
 
@@ -13,14 +14,14 @@ HACS → Frontend → ⋮ → Custom repositories →
 `https://github.com/FoxXxHater/lovelace-cardwallet-deluxe`, type **Dashboard**.
 Install, then reload the browser.
 
-Manual: copy `dist/cardwallet-card.js` to `config/www/cardwallet/` and add
-`/local/cardwallet/cardwallet-card.js` as a *JavaScript module* under
+Manual: copy `dist/cardwallet-deluxe-card.js` to `config/www/cardwallet_deluxe/` and add
+`/local/cardwallet_deluxe/cardwallet-deluxe-card.js` as a *JavaScript module* under
 Settings → Dashboards → Resources.
 
 ## Use
 
 ```yaml
-type: custom:cardwallet-card
+type: custom:cardwallet-deluxe-card
 title: Wallet          # optional
 columns: 2             # optional, default: auto-fill
 show_shared: true      # optional, cards other users shared
@@ -59,12 +60,12 @@ with `b` become pre-releases.
 
 ---
 
-# CardWallet Karte Deluxe
+# CardWallet Deluxe Karte
 
 Kunden- und Mitgliedskarten in Home Assistant, angezeigt als scannbarer Barcode
 oder QR-Code. Gehört zur
-[CardWallet Integration](https://github.com/<user>/hass-cardwallet-deluxe)
-(ab Version 2.0 — die Karte spricht deren WebSocket-API).
+[CardWallet Deluxe Integration](https://github.com/FoxXxHater/hass-cardwallet-deluxe)
+(ab 3.0 — die Karte spricht deren `cardwallet_deluxe/…`-WebSocket-Befehle).
 
 Ohne Fremdbibliotheken: Barcodes und QR-Codes zeichnet die Karte selbst.
 
@@ -74,14 +75,14 @@ HACS → Frontend → ⋮ → Benutzerdefinierte Repositories →
 `https://github.com/FoxXxHater/lovelace-cardwallet-deluxe`, Typ **Dashboard**.
 Installieren, dann den Browser neu laden.
 
-Manuell: `dist/cardwallet-card.js` nach `config/www/cardwallet/` kopieren und
+Manuell: `dist/cardwallet-deluxe-card.js` nach `config/www/cardwallet_deluxe/` kopieren und
 unter Einstellungen → Dashboards → Ressourcen als *JavaScript-Modul* mit
-`/local/cardwallet/cardwallet-card.js` eintragen.
+`/local/cardwallet_deluxe/cardwallet-deluxe-card.js` eintragen.
 
 ## Verwendung
 
 ```yaml
-type: custom:cardwallet-card
+type: custom:cardwallet-deluxe-card
 title: Kartenmappe     # optional
 columns: 2             # optional, Standard: automatisch
 show_shared: true      # optional, geteilte Karten anderer Benutzer
