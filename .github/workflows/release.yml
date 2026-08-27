@@ -1,0 +1,82 @@
+name: Release
+
+# Any pushed tag publishes a release. Tags starting with "b" (b2.1.0, beta-3, …)
+# are published as pre-releases, everything else as a stable release.
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build the card
+        run: |
+          # tools/build.mjs has no dependencies, so there is nothing to install.
+          node tools/build.mjs
+
+      - name: Check the committed bundle is current
+        run: |
+          # The build just overwrote dist/. If that changed anything, the commit
+          # behind this tag was built from different sources — worth knowing, but
+          # not worth failing a release over: the freshly built file is the one
+          # that gets attached.
+          if ! git diff --quiet -- dist/cardwallet-card.js; then
+            echo "::warning::dist/cardwallet-card.js in the tag differs from a fresh build"
+            git --no-pager diff --stat -- dist/cardwallet-card.js
+          fi
+
+      - name: Classify the tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nocasematch
+          if [[ "$TAG" == b* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+            echo "Tag '$TAG' starts with b — publishing as a pre-release."
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+            echo "Tag '$TAG' — publishing as a stable release."
+          fi
+
+      - name: Compare package version with the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          # HACS installs what the tag says, but the card logs the version from
+          # package.json to the browser console. A mismatch is confusing rather
+          # than fatal, so this only warns.
+          package_version="$(node -p "require('./package.json').version")"
+          tag_version="${TAG#[bBvV]}"
+          if [[ "$package_version" != "$tag_version" ]]; then
+            echo "::warning::package.json is at $package_version but the tag is $tag_version"
+          fi
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
+        run: |
+          # The built file is attached as an asset: HACS prefers release assets
+          # over the repository contents, so installs get exactly this bundle.
+          args=(--title "$TAG" --generate-notes)
+          if [[ "$PRERELEASE" == "true" ]]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" "${args[@]}" dist/cardwallet-card.js
